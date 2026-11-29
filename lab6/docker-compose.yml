@@ -1,0 +1,93 @@
+# Лабораторна робота №6 — MongoDB для системи управління спортивним клубом.
+#   mongo1, mongo2, mongo3 — набір реплік rs0 (рівень 3, реплікація)
+#   mongo-init             — одноразовий контейнер, що ініціалізує rs0
+#   postgres               — БД sportsclub з лаби 4 для порівняльного аналізу
+# Запуск:  docker compose up -d
+
+x-mongo-node: &mongo-node
+  image: mongo:8.0
+  # ttlMonitorSleepSecs=10 — TTL-монітор перевіряє застарілі документи кожні 10 с (за замовчуванням 60 с),
+  # щоб демонстрація TTL-індексу не тривала довго
+  command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--setParameter", "ttlMonitorSleepSecs=10"]
+  environment:
+    TZ: Europe/Kyiv
+  restart: unless-stopped
+  networks:
+    - sportsclub_network
+
+services:
+  mongo1:
+    <<: *mongo-node
+    container_name: sportsclub_mongo1
+    hostname: mongo1
+    ports:
+      - "27017:27017"            # сюди підключаються mongosh і Compass
+    volumes:
+      - mongo1_data:/data/db
+      - ./lab06:/lab06:ro,z        # скрипти лабораторної
+      - ./compare:/compare:ro,z    # скрипти порівняння з PostgreSQL
+      - ./backups:/backups:z       # резервні копії mongodump
+      - ./results:/results:z       # результати порівняльного аналізу
+
+  mongo2:
+    <<: *mongo-node
+    container_name: sportsclub_mongo2
+    hostname: mongo2
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo2_data:/data/db
+      - ./lab06:/lab06:ro,z        # скрипти демонстрації реплікації
+
+  mongo3:
+    <<: *mongo-node
+    container_name: sportsclub_mongo3
+    hostname: mongo3
+    ports:
+      - "27019:27017"
+    volumes:
+      - mongo3_data:/data/db
+      - ./lab06:/lab06:ro,z        # скрипти демонстрації реплікації
+
+  mongo-init:
+    image: mongo:8.0
+    container_name: sportsclub_mongo_init
+    depends_on:
+      - mongo1
+      - mongo2
+      - mongo3
+    volumes:
+      - ./replica:/replica:ro,z
+    command: ["mongosh", "--host", "mongo1", "--quiet", "--file", "/replica/init_replica.js"]
+    restart: "no"
+    networks:
+      - sportsclub_network
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: sportsclub_pg6
+    environment:
+      POSTGRES_DB: sportsclub
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password   # навчальний пароль
+      TZ: Europe/Kyiv
+    ports:
+      - "5433:5432"                 # 5433, щоб не конфліктувати з БД лаби 4/5 на 5432
+    volumes:
+      - pg6_data:/var/lib/postgresql/data
+      - ./postgres:/docker-entrypoint-initdb.d:ro,z   # схема таблиць з лаби 4
+      - ./compare:/compare:ro,z
+      - ./results:/results:z
+    restart: unless-stopped
+    networks:
+      - sportsclub_network
+
+volumes:
+  mongo1_data:
+  mongo2_data:
+  mongo3_data:
+  pg6_data:
+
+networks:
+  sportsclub_network:
+    driver: bridge
