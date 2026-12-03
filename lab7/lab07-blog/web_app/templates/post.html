@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% macro comment_tree(nodes) %}
+<ul class="comments">
+    {% for node in nodes %}{% set c = node.comment %}
+    <li class="comment depth-{{ c.depth }} status-{{ c.status }}">
+        <div class="meta"><b>{{ c.author.username }}</b> · {{ c.created_at | date('%d.%m.%Y %H:%M') }}
+            {% if c.status != 'approved' %}<span class="badge {{ c.status }}">{{ {'pending': 'очікує перевірки', 'rejected': 'відхилено'}[c.status] }}</span>{% endif %}
+        </div>
+        <div>{{ c.text }}</div>
+        {% if g.user and c.depth < 5 %}
+        <details class="reply"><summary>Відповісти</summary>
+            <form method="post" action="{{ url_for('comment', slug=post.slug) }}">
+                <input type="hidden" name="parent_id" value="{{ c._id }}">
+                <textarea name="text" rows="2" required minlength="2" placeholder="Ваша відповідь…"></textarea>
+                <button>Надіслати</button>
+            </form>
+        </details>
+        {% endif %}
+        {% if node.replies %}{{ comment_tree(node.replies) }}{% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+{% block content %}
+<article class="post" data-id="{{ post._id }}">
+    <p class="crumbs"><a href="{{ url_for('index') }}">Пости</a> › {{ post.category.name }}</p>
+    <h1>{{ post.title }}</h1>
+    <p class="muted">{{ post.author.full_name }} · {{ post.published_at | date }} · версія {{ post.version }}
+        {% if post.status != 'published' %}<span class="badge pending">{{ post.status }}</span>{% endif %}
+        {% if post.location %} · 📍 {{ post.location.place }}{% endif %}</p>
+    <p class="tags">{% for t in post.tags %}<a class="tag" href="{{ url_for('index') }}?tags={{ t }}">#{{ t }}</a>{% endfor %}</p>
+    {% for para in post.content.split('\n\n') %}<p>{{ para }}</p>{% endfor %}
+    <div class="stats">
+        <button id="like" class="react {% if my_reaction == 'like' %}on{% endif %}" data-type="like">👍 <span>{{ post.statistics.likes }}</span></button>
+        <button id="dislike" class="react {% if my_reaction == 'dislike' %}on{% endif %}" data-type="dislike">👎 <span>{{ post.statistics.dislikes }}</span></button>
+        <span class="muted">👁 <span id="views">{{ post.statistics.views }}</span> переглядів · 💬 {{ post.statistics.comments_count }}</span>
+        {% if g.user and g.user.role in ('author', 'admin') %}
+        <a class="btn-link" href="{{ url_for('edit_post', slug=post.slug) }}">Редагувати</a>
+        {% endif %}
+        <a class="btn-link" href="{{ url_for('history', slug=post.slug) }}">Історія змін</a>
+    </div>
+</article>
+<section id="comments">
+    <h2>Коментарі</h2>
+    {% if pending and g.user and g.user.role == 'admin' %}<p class="muted">На модерації: {{ pending }} — показано всі коментарі (ви адміністратор)</p>{% endif %}
+    {% if tree %}{{ comment_tree(tree) }}{% else %}<p class="muted">Коментарів поки немає.</p>{% endif %}
+    {% if g.user %}
+    <form class="new-comment" method="post" action="{{ url_for('comment', slug=post.slug) }}">
+        <textarea name="text" rows="3" required minlength="2" placeholder="Напишіть коментар…"></textarea>
+        <button>Коментувати</button>
+        <span class="muted small">Коментарі читачів з'являються після перевірки модератором.</span>
+    </form>
+    {% else %}<p class="muted">Щоб коментувати, оберіть користувача вгорі.</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script>initPost("{{ post._id }}");</script>{% endblock %}

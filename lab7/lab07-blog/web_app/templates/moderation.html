@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Модерація{% endblock %}
+{% block content %}
+<h1>Модерація коментарів</h1>
+<p class="muted">Усього коментарів: {{ stats.comments }} · схвалено {{ stats.by_status.approved or 0 }} ·
+    очікує {{ stats.by_status.pending or 0 }} · відхилено {{ stats.by_status.rejected or 0 }}</p>
+{% if queue %}
+<table>
+    <tr><th>Дата</th><th>Автор</th><th>Коментар</th><th>Пост</th><th>Рішення</th></tr>
+    {% for row in queue %}
+    <tr>
+        <td>{{ row.comment.created_at | date('%d.%m %H:%M') }}</td><td>{{ row.comment.author.username }}</td>
+        <td>{% if row.comment.depth %}<span class="muted">↳ відповідь · </span>{% endif %}{{ row.comment.text }}</td>
+        <td><a href="{{ url_for('post', slug=row.slug) }}#comments">{{ row.title }}</a></td>
+        <td class="nowrap">
+            <form method="post" class="inline"><input type="hidden" name="post_id" value="{{ row.post_id }}">
+                <input type="hidden" name="comment_id" value="{{ row.comment._id }}">
+                <button name="status" value="approved" class="ok">Схвалити</button>
+                <button name="status" value="rejected" class="no">Відхилити</button></form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}<p>Черга модерації порожня 🎉</p>{% endif %}
+{% endblock %}

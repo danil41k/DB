@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Аналітика{% endblock %}
+{% block content %}
+<h1>Аналітична панель</h1>
+<div class="kpis">
+    <div><b>{{ comments.posts }}</b><span>опублікованих постів</span></div>
+    <div><b>{{ comments.comments }}</b><span>коментарів</span></div>
+    <div><b>{{ comments.avg }}</b><span>коментарів на пост</span></div>
+    <div><b>{{ categories | sum(attribute='views') }}</b><span>переглядів</span></div>
+</div>
+<div class="charts">
+    <img src="{{ url_for('chart', name='views') }}" alt="Перегляди по місяцях">
+    <img src="{{ url_for('chart', name='categories') }}" alt="Пости за категоріями">
+    <img src="{{ url_for('chart', name='authors') }}" alt="Перегляди авторів">
+    <img src="{{ url_for('chart', name='comments') }}" alt="Коментарі за статусом">
+    <img src="{{ url_for('chart', name='tags') }}" alt="Популярні теги">
+</div>
+<div class="two">
+    <div><h2>Топ-10 авторів</h2>
+        <table><tr><th>Автор</th><th>Постів</th><th>Переглядів</th><th>Лайків</th></tr>
+            {% for a in authors %}<tr><td>{{ a.name }}</td><td>{{ a.posts }}</td><td>{{ a.views }}</td><td>{{ a.likes }}</td></tr>{% endfor %}
+        </table></div>
+    <div><h2>Популярні категорії</h2>
+        <table><tr><th>Категорія</th><th>Постів</th><th>Переглядів</th><th>Коментарів</th></tr>
+            {% for c in categories %}<tr><td>{{ c.name }}</td><td>{{ c.posts }}</td><td>{{ c.views }}</td><td>{{ c.comments }}</td></tr>{% endfor %}
+        </table></div>
+</div>
+<p class="muted small">Глибина коментарів: {% for d, n in comments.by_depth.items() %}рівень {{ d }} — {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}.
+    Статистика кешується на 2 хв; стан кешу — <a href="/api/cache">/api/cache</a>.</p>
+{% endblock %}

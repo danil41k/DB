@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Історія змін{% endblock %}
+{% block content %}
+<h1>Історія змін</h1>
+<p><a href="{{ url_for('post', slug=post.slug) }}">{{ post.title }}</a> — поточна версія {{ post.version }}, оновлено {{ post.updated_at | date('%d.%m.%Y %H:%M') }}</p>
+{% if versions %}
+<table>
+    <tr><th>Версія</th><th>Назва в цій версії</th><th>Теги</th><th>Хто змінив далі</th><th>Що змінено</th><th>Коментар</th><th></th></tr>
+    {% for v in versions %}
+    <tr>
+        <td>{{ v.version }}</td><td>{{ v.snapshot.title }}</td><td>{{ v.snapshot.tags | join(', ') }}</td>
+        <td>{{ v.edited_by }}, {{ v.edited_at | date('%d.%m.%Y %H:%M') }}</td><td>{{ v.changed_fields | join(', ') }}</td><td>{{ v.comment }}</td>
+        <td>{% if g.user and g.user.role in ('author', 'admin') %}
+            <form method="post"><input type="hidden" name="version" value="{{ v.version }}"><button>Відновити</button></form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}<p class="muted">Пост ще не редагувався.</p>{% endif %}
+{% endblock %}

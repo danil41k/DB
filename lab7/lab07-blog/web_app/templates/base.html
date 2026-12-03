@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Блог спортклубу{% endblock %} — Спортклуб «Енергія»</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+    <a class="logo" href="{{ url_for('index') }}">Спортклуб «Енергія» <small>блог</small></a>
+    <nav>
+        <a href="{{ url_for('index') }}">Пости</a>
+        {% if g.user and g.user.role in ('author', 'admin') %}<a href="{{ url_for('new_post') }}">+ Новий пост</a>{% endif %}
+        <a href="{{ url_for('map_page') }}">Мапа</a>
+        <a href="{{ url_for('analytics') }}">Аналітика</a>
+        {% if g.user and g.user.role == 'admin' %}<a href="{{ url_for('moderation') }}">Модерація</a>{% endif %}
+        <a href="{{ url_for('api_docs') }}">REST API</a>
+    </nav>
+    <div class="who">
+        {% if g.user %}
+        <a class="bell" href="{{ url_for('notifications') }}" title="Сповіщення">🔔{% if g.unread %}<span>{{ g.unread }}</span>{% endif %}</a>
+        {% endif %}
+        <form method="post" action="{{ url_for('login_as') }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <select name="username" onchange="this.form.submit()">
+                <option value="">— гість —</option>
+                {% for u in g.users %}
+                <option value="{{ u.username }}" {% if g.user and g.user.username == u.username %}selected{% endif %}>
+                    {{ u.full_name }} ({{ {'author': 'автор', 'reader': 'читач', 'admin': 'адмін'}[u.role] }})
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+</header>
+<main>
+    {% for message in get_flashed_messages() %}<div class="flash">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+</main>
+<footer>Лабораторна робота №7 · MongoDB + Flask</footer>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

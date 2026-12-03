@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}REST API{% endblock %}
+{% block content %}
+<h1>REST API</h1>
+<p>Усі відповіді — JSON. Для операцій запису користувача передають заголовком <code>X-User: username</code>
+    (у браузері — береться з вибору вгорі сторінки).</p>
+<table>
+    <tr><th>Метод</th><th>Адреса</th><th>Що робить</th></tr>
+    <tr><td>GET</td><td><a href="/api/posts?page=1&size=5">/api/posts</a>?page&size&q&tags&tag_mode&category&author&sort</td><td>список постів з пагінацією, пошуком і фільтрами</td></tr>
+    <tr><td>POST</td><td>/api/posts</td><td>створити пост {title, content, category, tags, lat, lng, place}</td></tr>
+    <tr><td>GET</td><td>/api/posts/&lt;slug&gt;</td><td>пост з деревом схвалених коментарів</td></tr>
+    <tr><td>PUT</td><td>/api/posts/&lt;id&gt;</td><td>редагувати (нова версія) {title, content, tags, comment}</td></tr>
+    <tr><td>GET</td><td>/api/posts/&lt;id&gt;/history</td><td>історія версій</td></tr>
+    <tr><td>POST</td><td>/api/posts/&lt;id&gt;/restore/&lt;version&gt;</td><td>відновити версію</td></tr>
+    <tr><td>POST</td><td>/api/posts/&lt;id&gt;/view</td><td>зарахувати перегляд</td></tr>
+    <tr><td>POST</td><td>/api/posts/&lt;id&gt;/reactions</td><td>лайк / дизлайк {type}</td></tr>
+    <tr><td>POST</td><td>/api/posts/&lt;id&gt;/comments</td><td>коментар або відповідь {text, parent_id}</td></tr>
+    <tr><td>PATCH</td><td>/api/posts/&lt;id&gt;/comments/&lt;comment_id&gt;</td><td>модерація {status} (admin)</td></tr>
+    <tr><td>GET</td><td><a href="/api/moderation">/api/moderation</a></td><td>черга модерації</td></tr>
+    <tr><td>GET</td><td><a href="/api/posts/near?lat=50.7393&lng=25.3244&radius=1">/api/posts/near</a>?lat&lng&radius</td><td>пости поблизу точки</td></tr>
+    <tr><td>GET</td><td><a href="/api/categories">/api/categories</a>, <a href="/api/tags">/api/tags</a>, <a href="/api/users">/api/users</a></td><td>довідники</td></tr>
+    <tr><td>GET / POST</td><td>/api/notifications, /api/notifications/read</td><td>сповіщення поточного користувача</td></tr>
+    <tr><td>GET</td><td><a href="/api/stats/top-authors">/api/stats/top-authors</a> · <a href="/api/stats/categories">categories</a> · <a href="/api/stats/comments">comments</a> · <a href="/api/stats/views">views</a> · <a href="/api/stats/tags">tags</a></td><td>агрегована статистика (кешується)</td></tr>
+    <tr><td>GET / DELETE</td><td><a href="/api/cache">/api/cache</a></td><td>стан кешу / очищення</td></tr>
+</table>
+<h2>Приклади</h2>
+<pre>curl "http://localhost:8080/api/posts?tags=сон,розтяжка&amp;tag_mode=any&amp;size=3"
+curl -X POST http://localhost:8080/api/posts/&lt;id&gt;/reactions -H "X-User: taras_shevchuk" \
+     -H "Content-Type: application/json" -d '{"type": "like"}'</pre>
+<p class="muted">Демонстрація всіх запитів без браузера: <code>docker compose exec web python /tools/api_demo.py</code></p>
+{% endblock %}

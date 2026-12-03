@@ -1,0 +1,79 @@
+# Лабораторна робота №7 — блог спортивного клубу на MongoDB + Flask.
+#   mongo    — MongoDB 8.0 (набір реплік rs0 з одного вузла — потрібен для транзакцій)
+#   seed     — одноразово створює колекції, індекси і тестові дані (якщо база порожня)
+#   web      — вебзастосунок Flask + REST API, http://localhost:8080
+#   postgres — реляційна схема блогу для порівняльного аналізу
+# Усі образи мають збірки для amd64 і arm64 (Windows, Linux, macOS Intel / Apple Silicon).
+# Запуск:  docker compose up -d
+
+services:
+  mongo:
+    image: mongo:8.0
+    container_name: sportblog_mongo
+    hostname: mongo
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./lab07:/lab07:ro,z
+    healthcheck:                         # заодно один раз ініціалізує набір реплік
+      test: ["CMD", "mongosh", "--quiet", "--file", "/lab07/lib/init_replica.js"]
+      interval: 5s
+      timeout: 20s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
+  seed:
+    image: mongo:8.0
+    container_name: sportblog_seed
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./lab07:/lab07:ro,z
+    command: ["bash", "/lab07/seed.sh"]
+    restart: "no"
+
+  web:
+    build: ./web_app
+    container_name: sportblog_web
+    depends_on:
+      mongo:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0
+      MONGO_DB: sportblog
+      PG_DSN: host=postgres dbname=sportblog user=postgres password=password
+    ports:
+      - "8080:5000"                      # на macOS порт 5000 зайнятий AirPlay, тому зовні 8080
+    volumes:
+      - ./compare:/compare:ro,z
+      - ./tools:/tools:ro,z
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: sportblog_pg
+    environment:
+      POSTGRES_DB: sportblog
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password       # навчальний пароль
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./compare/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro,z
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "sportblog"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
+  pg_data:

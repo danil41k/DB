@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="layout">
+    <section>
+        <form id="filters" class="filters">
+            <input type="search" name="q" placeholder="Пошук за назвою та змістом…">
+            <select name="category">
+                <option value="">Усі категорії</option>
+                {% for c in categories %}<option value="{{ c._id }}">{{ c.name }}</option>{% endfor %}
+            </select>
+            <select name="sort">
+                <option value="new">Спочатку нові</option>
+                <option value="popular">Найпопулярніші</option>
+                <option value="liked">Найбільше лайків</option>
+            </select>
+            <button>Знайти</button>
+        </form>
+        <div id="active-tags" class="active-tags"></div>
+        <div id="summary" class="muted"></div>
+        <div id="posts"></div>
+        <div id="pager" class="pager"></div>
+    </section>
+    <aside>
+        <h3>Теги</h3>
+        <p class="muted small">Оберіть кілька тегів. Режим:
+            <label><input type="radio" name="mode" value="all" checked> усі (І)</label>
+            <label><input type="radio" name="mode" value="any"> будь-який (АБО)</label></p>
+        <div class="tags">
+            {% for t in tags %}<a class="tag" href="#" data-tag="{{ t }}">#{{ t }}</a>{% endfor %}
+        </div>
+        <h3>Категорії</h3>
+        <ul class="cats">
+            {% for c in categories %}<li><span class="dot" style="background:{{ c.color }}"></span>
+                <a href="#" data-category="{{ c._id }}">{{ c.name }}</a></li>{% endfor %}
+        </ul>
+    </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script>initPostList();</script>{% endblock %}

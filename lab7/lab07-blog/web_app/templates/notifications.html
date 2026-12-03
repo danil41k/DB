@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Сповіщення{% endblock %}
+{% block content %}
+<h1>Сповіщення — {{ g.user.full_name }}</h1>
+{% if g.unread %}<form method="post"><button>Позначити всі прочитаними ({{ g.unread }})</button></form>{% endif %}
+{% if items %}
+<ul class="notes">
+    {% for n in items %}
+    <li class="{{ 'unread' if not n.read }}">
+        <span class="muted">{{ n.created_at | date('%d.%m.%Y %H:%M') }}</span>
+        {{ '💬' if n.type == 'comment' else '↩️' }} {{ n.message }}
+    </li>
+    {% endfor %}
+</ul>
+{% else %}<p class="muted">Сповіщень немає.</p>{% endif %}
+{% endblock %}

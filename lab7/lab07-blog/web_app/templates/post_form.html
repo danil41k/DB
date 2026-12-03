@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Редагування' if post else 'Новий пост' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Редагування: ' ~ post.title if post else 'Новий пост' }}</h1>
+<form method="post" class="form">
+    <label>Назва <input name="title" required minlength="5" maxlength="200" value="{{ form.title or (post.title if post) or '' }}"></label>
+    <label>Категорія
+        <select name="category">{% for c in categories %}
+            <option value="{{ c._id }}" {% if (form.category or (post.category._id if post)) == c._id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}</select></label>
+    <label>Теги (через кому) <input name="tags" value="{{ form.tags or (post.tags | join(', ') if post) or '' }}" placeholder="сила, техніка"></label>
+    <label>Текст <textarea name="content" rows="12" required minlength="50">{{ form.content or (post.content if post) or '' }}</textarea></label>
+    {% if post %}
+    <label>Коментар до зміни <input name="comment" placeholder="що змінено" value="{{ form.comment or '' }}"></label>
+    {% else %}
+    <fieldset><legend>Місце (необов'язково)</legend>
+        <label>Назва місця <input name="place" placeholder="Стадіон «Авангард»"></label>
+        <label>Широта <input name="lat" type="number" step="any" placeholder="50.7498"></label>
+        <label>Довгота <input name="lng" type="number" step="any" placeholder="25.3226"></label>
+    </fieldset>
+    <label>Статус <select name="status"><option value="published">опублікувати</option><option value="draft">чернетка</option></select></label>
+    {% endif %}
+    <button>{{ 'Зберегти нову версію' if post else 'Опублікувати' }}</button>
+</form>
+{% endblock %}
